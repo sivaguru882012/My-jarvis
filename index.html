@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>J.A.R.V.I.S. — Personal Command Deck</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            obsidian: '#05080f',
+            surface: '#0b1120',
+            panel: '#0f172a',
+            arc: '#22d3ee',
+            arcDim: '#0891b2'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #05080f;
+      color: #e2e8f0;
+      height: 100%;
+      overflow-x: hidden;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    .bg-grid {
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.12), transparent 48%),
+        radial-gradient(circle at 90% 80%, rgba(56, 189, 248, 0.06), transparent 40%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .glass {
+      background: rgba(11, 17, 32, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.12);
+    }
+
+    .glass-strong {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+
+    /* Arc Reactor Core */
+    .arc-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .arc-ring {
+      position: absolute;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(34, 211, 238, 0.28);
+      transition: all 0.35s ease;
+    }
+    .arc-ring-1 {
+      width: 112px;
+      height: 112px;
+      border-top-color: #22d3ee;
+      border-right-color: transparent;
+      animation: spinSlow 14s linear infinite;
+    }
+    .arc-ring-2 {
+      width: 88px;
+      height: 88px;
+      border-style: dashed;
+      border-color: rgba(56, 189, 248, 0.35);
+      animation: spinReverse 10s linear infinite;
+    }
+    .arc-ring-3 {
+      width: 66px;
+      height: 66px;
+      border-bottom-color: #38bdf8;
+      border-left-color: transparent;
+      animation: spinSlow 6s linear infinite;
+    }
+    .arc-core {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #e0f2fe 0%, #22d3ee 42%, rgba(8, 145, 178, 0.25) 100%);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.55), inset 0 0 12px rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: breathe 3.4s ease-in-out infinite;
+    }
+
+    /* States */
+    .state-listening .arc-ring-1 { animation-duration: 2.2s; border-color: rgba(34, 211, 238, 0.7); border-right-color: transparent; }
+    .state-listening .arc-core {
+      background: radial-gradient(circle, #ffffff 0%, #22d3ee 50%, #0284c7 100%);
+      box-shadow: 0 0 40px rgba(34, 211, 238, 0.95), 0 0 70px rgba(34, 211, 238, 0.45);
+      animation: pulseListen 0.9s ease-in-out infinite;
+    }
+    .state-thinking .arc-ring-1 { animation-duration: 1.1s; border-top-color: #f59e0b; }
+    .state-thinking .arc-ring-3 { animation-duration: 0.9s; border-bottom-color: #fbbf24; }
+    .state-thinking .arc-core {
+      background: radial-gradient(circle, #fef3c7 0%, #f59e0b 55%, rgba(245, 158, 11, 0.25) 100%);
+      box-shadow: 0 0 32px rgba(245, 158, 11, 0.7);
+    }
+    .state-speaking .arc-core {
+      background: radial-gradient(circle, #ecfeff 0%, #10b981 55%, rgba(16, 185, 129, 0.25) 100%);
+      box-shadow: 0 0 36px rgba(16, 185, 129, 0.8);
+      animation: pulseSpeak 0.55s ease-in-out infinite;
+    }
+
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 0.92; } 50% { transform: scale(1.06); opacity: 1; } }
+    @keyframes pulseListen { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+    @keyframes pulseSpeak { 0%, 100% { transform: scale(0.98); } 50% { transform: scale(1.14); } }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.45); }
+
+    /* Wave Bars */
+    .wave-bar {
+      width: 3px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      transition: height 0.15s ease;
+    }
+    .state-listening .wave-bar,
+    .state-speaking .wave-bar {
+      animation: wave 0.75s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.48s; }
+    @keyframes wave {
+      0%, 100% { height: 6px; opacity: 0.6; }
+      50% { height: 22px; opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-grid min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden transition-all duration-300">
+    <div class="glass-strong rounded-xl px-4 py-3 shadow-2xl flex items-center gap-2.5 text-sm border border-cyan-400/30">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-cyan-400"></span>
+      <span id="toastText" class="text-slate-100 font-medium"></span>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Voice & Tap OK to Send) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-strong rounded-2xl w-full max-w-md p-5 border border-emerald-400/35 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-300"></i>
+          </div>
+          <div>
+            <h3 id="confirmTitle" class="text-sm font-semibold text-white">Confirm WhatsApp Message</h3>
+            <p id="confirmSubtitle" class="text-[11px] font-mono text-emerald-300">SAY “OK” / “YES” OR TAP SEND</p>
+          </div>
+        </div>
+        <button id="confirmCloseBtn" type="button" class="text-slate-400 hover:text-white p-1 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400 font-mono">TO</span>
+          <span id="confirmTo" class="text-white font-semibold">—</span>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400 font-mono">NUMBER</span>
+          <span id="confirmPhone" class="text-cyan-300 font-mono">—</span>
+        </div>
+        <div>
+          <label class="block text-[10px] font-mono text-slate-400 mb-1">MESSAGE</label>
+          <textarea id="confirmMessage" rows="3" class="w-full bg-slate-950/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-400/60 resize-none"></textarea>
+        </div>
+      </div>
+
+      <div id="confirmModeHint" class="mt-3 text-[11px] text-slate-400 flex items-center gap-1.5">
+        <i data-lucide="info" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
+        <span>Jarvis will send automatically via Vercel API / Webhook once you confirm.</span>
+      </div>
+
+      <div class="mt-4 flex items-center gap-2.5">
+        <button id="confirmCancelBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="check" class="w-4 h-4"></i> OK, Send Now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="glass sticky top-0 z-30 border-b border-cyan-500/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="cpu" class="w-5 h-5 text-cyan-300"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold tracking-wider text-white flex items-center gap-2">
+            J.A.R.V.I.S.
+            <span class="hidden sm:inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">ONLINE</span>
+          </h1>
+          <p id="headerSubtitle" class="text-[11px] font-mono text-slate-400 truncate">PERSONAL AI • READY</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-800">
+        <button data-tab="assistant" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Assistant
+        </button>
+        <button data-tab="contacts" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp & Contacts
+        </button>
+        <button data-tab="controls" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Phone Control
+        </button>
+        <button data-tab="notes" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i> Notes & Timers
+        </button>
+        <button data-tab="vercel" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Vercel Setup
+        </button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <select id="voiceLang" aria-label="Voice language" class="bg-slate-900/90 border border-slate-700/70 text-xs text-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-cyan-400/60">
+          <option value="en-IN">EN / Tanglish</option>
+          <option value="ta-IN">தமிழ் (ta-IN)</option>
+          <option value="en-US">English (US)</option>
+        </select>
+        <button id="muteBtn" title="Toggle voice reply" class="w-9 h-9 rounded-lg bg-slate-900/80 border border-slate-700/70 hover:border-cyan-400/50 flex items-center justify-center text-cyan-300 transition">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-6 flex flex-col">
+
+    <!-- TAB: ASSISTANT -->
+    <section id="tab-assistant" class="tab-panel flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <!-- Left HUD Column -->
+      <div class="lg:col-span-4 flex flex-col gap-4">
+        <div class="glass rounded-2xl p-5 flex flex-col items-center text-center relative overflow-hidden">
+          <div class="w-full flex items-center justify-between text-[11px] font-mono text-slate-400 mb-3">
+            <span id="clockDisplay">--:--:--</span>
+            <span id="modeBadge" class="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-400/20">LOCAL ENGINE</span>
+          </div>
+
+          <button id="orbButton" type="button" class="arc-wrap my-2 cursor-pointer focus:outline-none" title="Tap to speak to Jarvis">
+            <div class="arc-ring arc-ring-1"></div>
+            <div class="arc-ring arc-ring-2"></div>
+            <div class="arc-ring arc-ring-3"></div>
+            <div class="arc-core">
+              <i id="orbIcon" data-lucide="mic" class="w-5 h-5 text-slate-950"></i>
+            </div>
+          </button>
+
+          <div id="waveBars" class="flex items-center justify-center gap-1 h-6 mt-2">
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+          </div>
+
+          <h2 id="stateLabel" class="text-sm font-semibold text-white mt-2 tracking-wide">Tap Orb or Type Command</h2>
+          <p id="stateHint" class="text-xs text-slate-400 mt-1">Try: “WhatsApp la Amma ku reached home nu message pannu”</p>
+
+          <!-- Telemetry Mini Grid -->
+          <div class="grid grid-cols-3 gap-2 w-full mt-5 pt-4 border-t border-slate-800/80 text-left">
+            <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/80">
+              <div class="text-[10px] font-mono text-slate-400">CONTACTS</div>
+              <div id="statContacts" class="text-base font-semibold text-cyan-300 mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/80">
+              <div class="text-[10px] font-mono text-slate-400">BATTERY</div>
+              <div id="statBattery" class="text-base font-semibold text-emerald-300 mt-0.5">N/A</div>
+            </div>
+            <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/80">
+              <div class="text-[10px] font-mono text-slate-400">NOTES</div>
+              <div id="statNotes" class="text-base font-semibold text-amber-300 mt-0.5">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Commands -->
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Quick Voice / Text Macros</span>
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-cyan-400"></i>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-cmd="WhatsApp la Amma ku hello epdi iruka nu message pannu" class="quick-cmd text-xs px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-cyan-500/15 border border-slate-700/70 hover:border-cyan-400/40 text-slate-200 transition">WhatsApp Amma</button>
+            <button data-cmd="Call Appa" class="quick-cmd text-xs px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-cyan-500/15 border border-slate-700/70 hover:border-cyan-400/40 text-slate-200 transition">Call Appa</button>
+            <button data-cmd="Open YouTube" class="quick-cmd text-xs px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-cyan-500/15 border border-slate-700/70 hover:border-cyan-400/40 text-slate-200 transition">Open YouTube</button>
+            <button data-cmd="Set timer for 5 minutes" class="quick-cmd text-xs px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-cyan-500/15 border border-slate-700/70 hover:border-cyan-400/40 text-slate-200 transition">5m Timer</button>
+            <button data-cmd="Note save pannu: Vercel deployment check pannanum" class="quick-cmd text-xs px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-cyan-500/15 border border-slate-700/70 hover:border-cyan-400/40 text-slate-200 transition">Save Note</button>
+            <button data-cmd="Battery status enna?" class="quick-cmd text-xs px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-cyan-500/15 border border-slate-700/70 hover:border-cyan-400/40 text-slate-200 transition">Battery?</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Command Feed Column -->
+      <div class="lg:col-span-8 glass rounded-2xl flex flex-col overflow-hidden min-h-[460px] lg:max-h-[calc(100vh-120px)]">
+        <div class="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span class="text-xs font-mono tracking-wider uppercase text-slate-300">Command Console</span>
+          </div>
+          <button id="clearChatBtn" class="text-[11px] font-mono text-slate-400 hover:text-rose-300 flex items-center gap-1 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Log
+          </button>
+        </div>
+
+        <!-- Messages Feed -->
+        <div id="chatFeed" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+
+        <!-- Composer -->
+        <form id="commandForm" class="p-3 sm:p-4 border-t border-slate-800/80 bg-slate-950/60">
+          <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 focus-within:border-cyan-400/60 rounded-xl p-1.5 transition">
+            <button id="micBtn" type="button" title="Voice Input" class="w-10 h-10 rounded-lg bg-slate-800 hover:bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 transition">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+            </button>
+            <input id="commandInput" type="text" autocomplete="off" placeholder="Type command in Tanglish / Tamil / English..." class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 outline-none px-2 min-w-0" />
+            <button type="submit" class="px-4 h-10 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 shrink-0 transition">
+              <span>Run</span>
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB: CONTACTS & WHATSAPP -->
+    <section id="tab-contacts" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Add Contact Form -->
+        <div class="lg:col-span-4 glass rounded-2xl p-5">
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4 text-cyan-400"></i>
+            Add Contact
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">Jarvis matches names & nicknames (like Amma, Bro, Office) for WhatsApp, Call & SMS commands.</p>
+
+          <form id="contactForm" class="mt-4 space-y-3">
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">NAME</label>
+              <input id="cName" required type="text" placeholder="e.g. Amma" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/60" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">PHONE (with country code)</label>
+              <input id="cPhone" required type="tel" placeholder="+91 98765 43210" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/60" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">ALIASES (comma separated)</label>
+              <input id="cAlias" type="text" placeholder="mom, mother, amma" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/60" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition">
+              Save Contact
+            </button>
+          </form>
+
+          <!-- Direct WhatsApp Composer -->
+          <div class="mt-6 pt-5 border-t border-slate-800/80">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Quick WhatsApp Dispatch
+            </h3>
+            <form id="directWaForm" class="mt-3 space-y-2.5">
+              <select id="waContactSelect" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-400/60"></select>
+              <textarea id="waMsgInput" rows="2" placeholder="Message text..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-400/60 resize-none"></textarea>
+              <button type="submit" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Send with Confirmation
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Contact Directory List -->
+        <div class="lg:col-span-8 glass rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-white">Saved Directory</h2>
+              <p class="text-xs text-slate-400">Replace sample numbers with your real phone contacts (stored only in your browser).</p>
+            </div>
+            <input id="contactSearch" type="text" placeholder="Search name or alias..." class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-400/60 w-full sm:w-52" />
+          </div>
+          <div id="contactsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: PHONE CONTROL -->
+    <section id="tab-controls" class="tab-panel hidden space-y-5">
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i data-lucide="smartphone" class="w-4 h-4 text-cyan-400"></i>
+              Instant Phone Actions (Deep Links)
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">These work immediately from any mobile browser without extra apps.</p>
+          </div>
+        </div>
+        <div id="quickActionsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+      </div>
+
+      <!-- MacroDroid / Tasker Webhook Deck -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass rounded-2xl p-5">
+          <h3 class="text-base font-semibold text-white flex items-center gap-2">
+            <i data-lucide="webhook" class="w-4 h-4 text-amber-400"></i>
+            Android OS Control (MacroDroid / Tasker)
+          </h3>
+          <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+            Browsers can’t directly toggle Flashlight, WiFi, or silently send WhatsApp. Connect your phone’s MacroDroid webhook trigger URLs here — when deployed on Vercel, Jarvis triggers your Android device securely through <code class="text-cyan-300">/api/webhook</code>.
+          </p>
+
+          <form id="webhookForm" class="mt-4 space-y-3">
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">ACTION NAME</label>
+              <input id="whName" required type="text" placeholder="e.g. Flashlight Toggle" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/60" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">MACRODROID / TASKER URL</label>
+              <input id="whUrl" required type="url" placeholder="https://trigger.macrodroid.com/..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/60" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">VOICE KEYWORD</label>
+              <input id="whKey" type="text" placeholder="e.g. torch, flashlight" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/60" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs transition">
+              Add Phone Webhook
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-semibold text-white">Configured Device Triggers</h3>
+            <span class="text-[11px] font-mono text-slate-400">SAVED LOCALLY</span>
+          </div>
+          <div id="webhooksList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: NOTES & TIMERS -->
+    <section id="tab-notes" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-5 glass rounded-2xl p-5">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <i data-lucide="timer" class="w-4 h-4 text-cyan-400"></i>
+          Focus Timer & Alarms
+        </h2>
+        <div class="mt-4 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 text-center">
+          <div id="timerDisplay" class="font-mono text-4xl sm:text-5xl font-bold tracking-widest text-cyan-300">05:00</div>
+          <div id="timerStatus" class="text-xs font-mono text-slate-400 mt-2">IDLE</div>
+          <div class="flex items-center justify-center gap-2 mt-5">
+            <button id="timerStartBtn" class="px-5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition">Start</button>
+            <button id="timerPauseBtn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs transition">Pause</button>
+            <button id="timerResetBtn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">Reset</button>
+          </div>
+          <div class="flex flex-wrap justify-center gap-2 mt-4">
+            <button data-sec="60" class="preset-timer px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-xs text-slate-300">1m</button>
+            <button data-sec="300" class="preset-timer px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-xs text-slate-300">5m</button>
+            <button data-sec="600" class="preset-timer px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-xs text-slate-300">10m</button>
+            <button data-sec="1500" class="preset-timer px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-xs text-slate-300">25m</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 glass rounded-2xl p-5 flex flex-col">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <i data-lucide="notebook-pen" class="w-4 h-4 text-amber-400"></i>
+          Quick Notes & Reminders
+        </h2>
+        <form id="noteForm" class="mt-3 flex gap-2">
+          <input id="noteInput" type="text" required placeholder="Add note or reminder..." class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/60" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition">Save</button>
+        </form>
+        <div id="notesList" class="mt-4 space-y-2.5 flex-1"></div>
+      </div>
+    </section>
+
+    <!-- TAB: VERCEL SETUP -->
+    <section id="tab-vercel" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-6 space-y-5">
+        <div class="glass rounded-2xl p-5">
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-400"></i>
+            Runtime Backend Mode
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">Switch between built-in local intent engine and live Vercel Serverless API routes once deployed.</p>
+
+          <div class="mt-4 space-y-3">
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
+              <div>
+                <div class="text-sm font-medium text-white">Use Vercel AI Brain (<code class="text-cyan-300 text-xs">/api/chat</code>)</div>
+                <div class="text-xs text-slate-400">Powered by Gemini API for smarter Tanglish conversations</div>
+              </div>
+              <input id="toggleVercelAI" type="checkbox" class="w-4 h-4 accent-cyan-400" />
+            </label>
+
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
+              <div>
+                <div class="text-sm font-medium text-white">Auto-Send WhatsApp (<code class="text-emerald-300 text-xs">/api/whatsapp</code>)</div>
+                <div class="text-xs text-slate-400">Off = Opens <code class="text-slate-300">wa.me</code> link directly on phone</div>
+              </div>
+              <input id="toggleWaCloud" type="checkbox" class="w-4 h-4 accent-emerald-400" />
+            </label>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <h3 class="text-sm font-semibold text-white mb-3">System Diagnostics</h3>
+          <div id="diagGrid" class="grid grid-cols-2 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 space-y-5">
+        <div class="glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-semibold text-white">Vercel Environment Variables (<code class="text-cyan-300">.env</code>)</h3>
+            <button id="copyEnvBtn" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-cyan-500/20 text-cyan-300 flex items-center gap-1 transition">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+          </div>
+          <pre id="envBlock" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-[11px] font-mono text-cyan-200 overflow-x-auto leading-relaxed">GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-2.5-flash
+
+# Optional: For silent WhatsApp Cloud API sending
+WHATSAPP_TOKEN=your_meta_cloud_token
+WHATSAPP_PHONE_NUMBER_ID=your_phone_number_id
+
+# Optional: Protect personal endpoints with a PIN/secret
+JARVIS_PIN=1234</pre>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <h3 class="text-sm font-semibold text-white mb-3">3-Minute Vercel Deploy Checklist</h3>
+          <div id="deployChecklist" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-cyan-500/15 px-2 py-2 flex items-center justify-around">
+    <button data-tab="assistant" class="nav-tab-m flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 rounded-lg">
+      <i data-lucide="sparkles" class="w-4 h-4"></i><span>Jarvis</span>
+    </button>
+    <button data-tab="contacts" class="nav-tab-m flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 rounded-lg">
+      <i data-lucide="message-circle" class="w-4 h-4"></i><span>WhatsApp</span>
+    </button>
+    <button data-tab="controls" class="nav-tab-m flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 rounded-lg">
+      <i data-lucide="smartphone" class="w-4 h-4"></i><span>Phone</span>
+    </button>
+    <button data-tab="notes" class="nav-tab-m flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 rounded-lg">
+      <i data-lucide="notebook-pen" class="w-4 h-4"></i><span>Notes</span>
+    </button>
+    <button data-tab="vercel" class="nav-tab-m flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 rounded-lg">
+      <i data-lucide="cloud-upload" class="w-4 h-4"></i><span>Vercel</span>
+    </button>
+  </nav>
+
+  <script>
+    // Safe localStorage helpers
+    function loadStore(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function saveStore(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {}
+    }
+
+    // State
+    const defaultContacts = [
+      { id: 'c1', name: 'Amma', phone: '+919876543210', aliases: ['mom', 'mother', 'amma'], sample: true },
+      { id: 'c2', name: 'Appa', phone: '+919876543211', aliases: ['dad', 'father', 'appa'], sample: true },
+      { id: 'c3', name: 'Arun', phone: '+919876543212', aliases: ['bro', 'brother', 'arun'], sample: true }
+    ];
+
+    const defaultChecklist = [
+      { id: 'd1', text: 'Unzip jarvis-vercel.zip and push to a private GitHub repo', done: false },
+      { id: 'd2', text: 'Import repo in Vercel (Framework preset: Other)', done: false },
+      { id: 'd3', text: 'Add GEMINI_API_KEY in Vercel Project Settings → Environment Variables', done: false },
+      { id: 'd4', text: 'Open deployed HTTPS URL on phone and Add to Home Screen', done: false },
+      { id: 'd5', text: 'Add real phone numbers in WhatsApp & Contacts tab', done: false }
+    ];
+
+    const state = {
+      activeTab: 'assistant',
+      muted: false,
+      jarvisState: 'idle', // idle | listening | thinking | speaking
+      contacts: loadStore('jarvis_contacts', defaultContacts),
+      notes: loadStore('jarvis_notes', [
+        { id: 'n1', text: 'Replace sample contact numbers with real contacts', createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+      ]),
+      webhooks: loadStore('jarvis_webhooks', [
+        { id: 'w1', name: 'Flashlight Toggle (Sample)', url: 'https://trigger.macrodroid.com/YOUR_DEVICE_ID/torch', keyword: 'flashlight', sample: true }
+      ]),
+      settings: loadStore('jarvis_settings', { useVercelAI: false, useWaCloud: false, lang: 'en-IN' }),
+      checklist: loadStore('jarvis_checklist', defaultChecklist),
+      messages: [
+        {
+          id: 'm0',
+          role: 'jarvis',
+          text: 'Vanakkam! Jarvis online. You can type or tap the orb to speak in English, Tamil, or Tanglish — try “WhatsApp la Amma ku hello nu message pannu” or “Open YouTube”.',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }
+      ],
+      timerTotal: 300,
+      timerLeft: 300,
+      timerRunning: false,
+      timerInterval: null,
+      recognition: null,
+      pendingAction: null
+    };
+
+    // UI Helpers
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, color = 'cyan') {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toastDot');
+      const text = document.getElementById('toastText');
+      dot.className = 'w-2 h-2 rounded-full ' + (color === 'emerald' ? 'bg-emerald-400' : color === 'amber' ? 'bg-amber-400' : color === 'rose' ? 'bg-rose-400' : 'bg-cyan-400');
+      text.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function setJarvisState(mode, label, hint) {
+      state.jarvisState = mode;
+      const orb = document.getElementById('orbButton');
+      const waves = document.getElementById('waveBars');
+      const stateLabel = document.getElementById('stateLabel');
+      const stateHint = document.getElementById('stateHint');
+      const subtitle = document.getElementById('headerSubtitle');
+
+      orb.classList.remove('state-listening', 'state-thinking', 'state-speaking');
+      waves.classList.remove('state-listening', 'state-speaking');
+
+      if (mode === 'listening') {
+        orb.classList.add('state-listening');
+        waves.classList.add('state-listening');
+        subtitle.textContent = 'PERSONAL AI • LISTENING...';
+      } else if (mode === 'thinking') {
+        orb.classList.add('state-thinking');
+        subtitle.textContent = 'PERSONAL AI • PROCESSING...';
+      } else if (mode === 'speaking') {
+        orb.classList.add('state-speaking');
+        waves.classList.add('state-speaking');
+        subtitle.textContent = 'PERSONAL AI • SPEAKING';
+      } else {
+        subtitle.textContent = 'PERSONAL AI • READY';
+      }
+
+      if (label) stateLabel.textContent = label;
+      if (hint) stateHint.textContent = hint;
+    }
+
+    function speak(text) {
+      if (state.muted || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = state.settings.lang || 'en-IN';
+        utter.rate = 1.02;
+        utter.onstart = () => setJarvisState('speaking', 'Speaking…');
+        utter.onend = () => setJarvisState('idle', 'Tap Orb or Type Command');
+        utter.onerror = () => setJarvisState('idle', 'Tap Orb or Type Command');
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function cleanDigits(phone) {
+      return String(phone || '').replace(/[^\d]/g, '');
+    }
+
+    function findContact(query) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return null;
+      return state.contacts.find(c =>
+        c.name.toLowerCase() === q ||
+        (c.aliases || []).some(a => a.toLowerCase() === q)
+      ) || state.contacts.find(c =>
+        c.name.toLowerCase().includes(q) ||
+        q.includes(c.name.toLowerCase()) ||
+        (c.aliases || []).some(a => q.includes(a.toLowerCase()) || a.toLowerCase().includes(q))
+      ) || null;
+    }
+
+    // Play subtle chime using Web Audio API
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.66);
+      } catch (e) {}
+    }
+
+    // Tabs
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tab);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = 'nav-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ' +
+          (active ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30' : 'text-slate-400 hover:text-white border border-transparent');
+      });
+      document.querySelectorAll('.nav-tab-m').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = 'nav-tab-m flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 rounded-lg transition ' +
+          (active ? 'text-cyan-300 bg-cyan-500/10' : 'text-slate-400');
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Renderers
+    function renderStats() {
+      document.getElementById('statContacts').textContent = String(state.contacts.length);
+      document.getElementById('statNotes').textContent = String(state.notes.length);
+      document.getElementById('modeBadge').textContent = state.settings.useVercelAI ? 'VERCEL /api/chat' : 'LOCAL ENGINE';
+    }
+
+    function renderChat() {
+      const feed = document.getElementById('chatFeed');
+      feed.innerHTML = state.messages.map(m => {
+        if (m.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-cyan-500/15 border border-cyan-400/30 px-4 py-2.5">
+                <p class="text-sm text-cyan-50 leading-relaxed">${escapeHtml(m.text)}</p>
+                <div class="text-[10px] font-mono text-cyan-300/70 mt-1 text-right">${escapeHtml(m.time)}</div>
+              </div>
+            </div>`;
+        }
+        let actionHtml = '';
+        if (m.action && m.action.type === 'whatsapp') {
+          const st = m.action.status || 'pending';
+          const badge = st === 'sent'
+            ? '<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">SENT ✓</span>'
+            : st === 'cancelled'
+            ? '<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/25">CANCELLED</span>'
+            : st === 'needs_setup'
+            ? '<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25">SETUP NEEDED</span>'
+            : '<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">AWAITING OK</span>';
+
+          const waBtns = st === 'pending' ? `
+                <button data-wa-confirm="${escapeHtml(m.id)}" class="btn-wa-confirm inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i> OK, Send
+                </button>
+                <button data-wa-cancel="${escapeHtml(m.id)}" class="btn-wa-cancel inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition">
+                  Cancel
+                </button>` : st === 'needs_setup' ? `
+                <button data-open-vercel="1" class="btn-open-vercel inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 text-cyan-200 text-xs font-medium transition">
+                  <i data-lucide="settings" class="w-3 h-3"></i> Connect Auto-Send API
+                </button>
+                <button data-wa-retry="${escapeHtml(m.id)}" class="btn-wa-retry inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs transition">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> Retry Send
+                </button>` : '';
+
+          actionHtml = `
+            <div class="mt-3 p-3 rounded-xl bg-emerald-950/35 border border-emerald-500/30">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                  <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                  WhatsApp → ${escapeHtml(m.action.name)}
+                </span>
+                ${badge}
+              </div>
+              <div class="text-[10px] font-mono text-slate-400 mb-1.5">${escapeHtml(m.action.phone)}</div>
+              <p class="text-xs text-slate-100 bg-slate-950/60 rounded-lg p-2.5 border border-slate-800">“${escapeHtml(m.action.message)}”</p>
+              ${waBtns ? `<div class="flex flex-wrap gap-2 mt-2.5">${waBtns}</div>` : ''}
+            </div>`;
+        } else if (m.action && m.action.type === 'call') {
+          actionHtml = `
+            <div class="mt-3 p-3 rounded-xl bg-sky-950/40 border border-sky-500/30 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-sky-300">Dial ${escapeHtml(m.action.name)}</div>
+                <div class="text-[11px] font-mono text-slate-400">${escapeHtml(m.action.phone)}</div>
+              </div>
+              <a href="tel:${escapeHtml(m.action.phone)}" class="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition">
+                <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call Now
+              </a>
+            </div>`;
+        } else if (m.action && m.action.type === 'sms') {
+          const smsUrl = `sms:${cleanDigits(m.action.phone)}?body=${encodeURIComponent(m.action.message)}`;
+          actionHtml = `
+            <div class="mt-3 p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-indigo-300">SMS → ${escapeHtml(m.action.name)}</div>
+                <div class="text-xs text-slate-300 mt-0.5">${escapeHtml(m.action.message)}</div>
+              </div>
+              <a href="${smsUrl}" class="px-3.5 py-1.5 rounded-lg bg-indigo-400 hover:bg-indigo-300 text-slate-950 font-semibold text-xs shrink-0 transition">Open SMS</a>
+            </div>`;
+        } else if (m.action && m.action.type === 'link') {
+          actionHtml = `
+            <div class="mt-3">
+              <a href="${escapeHtml(m.action.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> ${escapeHtml(m.action.label)}
+              </a>
+            </div>`;
+        }
+
+        return `
+          <div class="flex justify-start">
+            <div class="max-w-[92%] sm:max-w-[82%] rounded-2xl rounded-tl-sm bg-slate-900/90 border border-slate-800 px-4 py-3">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[10px] font-mono tracking-wider text-cyan-400 font-semibold">JARVIS</span>
+                <span class="text-[10px] font-mono text-slate-500">${escapeHtml(m.time)}</span>
+              </div>
+              <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(m.text)}</p>
+              ${actionHtml}
+            </div>
+          </div>`;
+      }).join('');
+
+      feed.scrollTop = feed.scrollHeight;
+      if (window.lucide) lucide.createIcons();
+
+      feed.querySelectorAll('.btn-wa-confirm').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const msg = state.messages.find(x => x.id === btn.dataset.waConfirm);
+          if (msg && msg.action) {
+            state.pendingAction = { msgId: msg.id, ...msg.action };
+            executePendingAction();
+          }
+        });
+      });
+      feed.querySelectorAll('.btn-wa-cancel').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const msg = state.messages.find(x => x.id === btn.dataset.waCancel);
+          if (msg && msg.action) {
+            msg.action.status = 'cancelled';
+            if (state.pendingAction && state.pendingAction.msgId === msg.id) state.pendingAction = null;
+            closeConfirmModal();
+            renderChat();
+            showToast('Message cancelled', 'rose');
+            speak('Cancelled.');
+          }
+        });
+      });
+      feed.querySelectorAll('.btn-wa-retry').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const msg = state.messages.find(x => x.id === btn.dataset.waRetry);
+          if (msg && msg.action) {
+            state.pendingAction = { msgId: msg.id, ...msg.action };
+            executePendingAction();
+          }
+        });
+      });
+      feed.querySelectorAll('.btn-open-vercel').forEach(btn => {
+        btn.addEventListener('click', () => switchTab('vercel'));
+      });
+    }
+
+    function addMessage(role, text, action = null) {
+      state.messages.push({
+        id: 'm' + Date.now() + Math.floor(Math.random() * 999),
+        role,
+        text,
+        action,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      renderChat();
+    }
+
+    function renderContacts() {
+      const search = (document.getElementById('contactSearch').value || '').trim().toLowerCase();
+      const filtered = state.contacts.filter(c =>
+        c.name.toLowerCase().includes(search) ||
+        c.phone.includes(search) ||
+        (c.aliases || []).some(a => a.toLowerCase().includes(search))
+      );
+
+      const list = document.getElementById('contactsList');
+      if (!filtered.length) {
+        list.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl">No contacts match. Add one on the left!</div>`;
+      } else {
+        list.innerHTML = filtered.map(c => {
+          const waUrl = `https://wa.me/${cleanDigits(c.phone)}?text=${encodeURIComponent('Hi ' + c.name)}`;
+          return `
+            <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-white flex items-center gap-2">
+                    ${escapeHtml(c.name)}
+                    ${c.sample ? '<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/20">SAMPLE</span>' : ''}
+                  </div>
+                  <div class="text-xs font-mono text-slate-400 mt-0.5">${escapeHtml(c.phone)}</div>
+                  ${(c.aliases && c.aliases.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${c.aliases.map(a => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(a)}</span>`).join('')}</div>` : ''}
+                </div>
+                <button data-del-contact="${escapeHtml(c.id)}" title="Delete contact" class="text-slate-500 hover:text-rose-400 p-1 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="flex gap-2">
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-medium transition">WhatsApp</a>
+                <a href="tel:${escapeHtml(c.phone)}" class="flex-1 text-center py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-medium transition">Call</a>
+                <a href="sms:${escapeHtml(c.phone)}" class="flex-1 text-center py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 text-indigo-300 text-xs font-medium transition">SMS</a>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // Select dropdown
+      const sel = document.getElementById('waContactSelect');
+      sel.innerHTML = state.contacts.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.phone)})</option>`).join('');
+
+      list.querySelectorAll('[data-del-contact]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.contacts = state.contacts.filter(c => c.id !== btn.dataset.delContact);
+          saveStore('jarvis_contacts', state.contacts);
+          renderContacts();
+          renderStats();
+          showToast('Contact removed', 'rose');
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderPhoneControls() {
+      const actions = [
+        { label: 'WhatsApp', icon: 'message-circle', color: 'text-emerald-300 bg-emerald-500/10 border-emerald-400/25', href: 'https://wa.me/' },
+        { label: 'Dialer', icon: 'phone', color: 'text-sky-300 bg-sky-500/10 border-sky-400/25', href: 'tel:' },
+        { label: 'Messages', icon: 'message-square', color: 'text-indigo-300 bg-indigo-500/10 border-indigo-400/25', href: 'sms:' },
+        { label: 'Maps', icon: 'map-pin', color: 'text-rose-300 bg-rose-500/10 border-rose-400/25', href: 'https://maps.google.com' },
+        { label: 'YouTube', icon: 'youtube', color: 'text-red-300 bg-red-500/10 border-red-400/25', href: 'https://www.youtube.com' },
+        { label: 'Email', icon: 'mail', color: 'text-amber-300 bg-amber-500/10 border-amber-400/25', href: 'mailto:' }
+      ];
+      document.getElementById('quickActionsGrid').innerHTML = actions.map(a => `
+        <a href="${a.href}" target="_blank" rel="noopener noreferrer" class="rounded-xl p-4 border ${a.color} flex flex-col items-center justify-center gap-2 hover:scale-[1.02] transition">
+          <i data-lucide="${a.icon}" class="w-5 h-5"></i>
+          <span class="text-xs font-medium text-white">${a.label}</span>
+        </a>
+      `).join('');
+
+      const list = document.getElementById('webhooksList');
+      if (!state.webhooks.length) {
+        list.innerHTML = `<div class="text-xs text-slate-500 py-6 text-center border border-dashed border-slate-800 rounded-xl">No custom webhooks yet. Add a MacroDroid or Tasker URL to trigger OS actions.</div>`;
+      } else {
+        list.innerHTML = state.webhooks.map(w => `
+          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-medium text-white flex items-center gap-2">
+                ${escapeHtml(w.name)}
+                ${w.sample ? '<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">SAMPLE</span>' : ''}
+              </div>
+              <div class="text-[11px] font-mono text-slate-400 truncate">${escapeHtml(w.url)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button data-fire-wh="${escapeHtml(w.id)}" class="px-3 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 text-xs font-medium transition">Trigger</button>
+              <button data-del-wh="${escapeHtml(w.id)}" class="text-slate-500 hover:text-rose-400 p-1 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      list.querySelectorAll('[data-fire-wh]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const wh = state.webhooks.find(x => x.id === btn.dataset.fireWh);
+          if (wh) triggerWebhook(wh);
+        });
+      });
+      list.querySelectorAll('[data-del-wh]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.webhooks = state.webhooks.filter(x => x.id !== btn.dataset.delWh);
+          saveStore('jarvis_webhooks', state.webhooks);
+          renderPhoneControls();
+          showToast('Webhook deleted', 'rose');
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderNotes() {
+      const list = document.getElementById('notesList');
+      if (!state.notes.length) {
+        list.innerHTML = `<div class="text-xs text-slate-500 py-8 text-center border border-dashed border-slate-800 rounded-xl">No notes saved yet. Say “Note save pannu: ...” or type above.</div>`;
+        return;
+      }
+      list.innerHTML = state.notes.map(n => `
+        <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(n.text)}</p>
+            <span class="text-[10px] font-mono text-slate-500">${escapeHtml(n.createdAt)}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-copy-note="${escapeHtml(n.id)}" title="Copy" class="p-1.5 text-slate-400 hover:text-cyan-300 transition"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+            <button data-del-note="${escapeHtml(n.id)}" title="Delete" class="p-1.5 text-slate-400 hover:text-rose-400 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-copy-note]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const note = state.notes.find(x => x.id === btn.dataset.copyNote);
+          if (note) copyText(note.text);
+        });
+      });
+      list.querySelectorAll('[data-del-note]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.notes = state.notes.filter(x => x.id !== btn.dataset.delNote);
+          saveStore('jarvis_notes', state.notes);
+          renderNotes();
+          renderStats();
+          showToast('Note deleted', 'rose');
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderVercel() {
+      document.getElementById('toggleVercelAI').checked = !!state.settings.useVercelAI;
+      document.getElementById('toggleWaCloud').checked = !!state.settings.useWaCloud;
+
+      const sr = ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
+      const ss = ('speechSynthesis' in window);
+      const items = [
+        { k: 'Voice Input (STT)', v: sr ? 'Supported' : 'Use Chrome/Edge', ok: sr },
+        { k: 'Voice Output (TTS)', v: ss ? 'Supported' : 'Unavailable', ok: ss },
+        { k: 'Battery API', v: 'getBattery' in navigator ? 'Supported' : 'Browser Restricted', ok: 'getBattery' in navigator },
+        { k: 'HTTPS Context', v: location.protocol === 'https:' ? 'Secure' : 'Preview / Local', ok: location.protocol === 'https:' }
+      ];
+      document.getElementById('diagGrid').innerHTML = items.map(i => `
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] font-mono text-slate-400">${i.k}</div>
+          <div class="text-xs font-semibold mt-1 ${i.ok ? 'text-emerald-300' : 'text-amber-300'}">${i.v}</div>
+        </div>
+      `).join('');
+
+      const cl = document.getElementById('deployChecklist');
+      cl.innerHTML = state.checklist.map(item => `
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-cyan-400/30 transition">
+          <input type="checkbox" data-cl="${escapeHtml(item.id)}" ${item.done ? 'checked' : ''} class="mt-0.5 accent-cyan-400" />
+          <span class="${item.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(item.text)}</span>
+        </label>
+      `).join('');
+
+      cl.querySelectorAll('[data-cl]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const item = state.checklist.find(x => x.id === cb.dataset.cl);
+          if (item) item.done = cb.checked;
+          saveStore('jarvis_checklist', state.checklist);
+          renderVercel();
+        });
+      });
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard', 'emerald')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied to clipboard', 'emerald'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // Timer
+    function updateTimerUI() {
+      const m = Math.floor(state.timerLeft / 60);
+      const s = state.timerLeft % 60;
+      document.getElementById('timerDisplay').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      document.getElementById('timerStatus').textContent = state.timerRunning ? 'RUNNING' : (state.timerLeft === 0 ? 'DONE' : 'PAUSED / IDLE');
+    }
+    function startTimer(seconds = null) {
+      clearInterval(state.timerInterval);
+      if (seconds !== null) {
+        state.timerTotal = seconds;
+        state.timerLeft = seconds;
+      }
+      if (state.timerLeft <= 0) state.timerLeft = state.timerTotal;
+      state.timerRunning = true;
+      updateTimerUI();
+      state.timerInterval = setInterval(() => {
+        if (state.timerLeft > 0) {
+          state.timerLeft -= 1;
+          updateTimerUI();
+        } else {
+          clearInterval(state.timerInterval);
+          state.timerRunning = false;
+          updateTimerUI();
+          playChime();
+          showToast('Timer completed!', 'emerald');
+          speak('Your timer is done.');
+        }
+      }, 1000);
+    }
+
+    // Confirmation Modal & Auto-Send Controller
+    function openConfirmModal(action) {
+      state.pendingAction = action;
+      document.getElementById('confirmTo').textContent = action.name;
+      document.getElementById('confirmPhone').textContent = action.phone;
+      document.getElementById('confirmMessage').value = action.message;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function cancelPendingAction() {
+      if (!state.pendingAction) {
+        closeConfirmModal();
+        return;
+      }
+      const p = state.pendingAction;
+      const msg = state.messages.find(x => x.id === p.msgId);
+      if (msg && msg.action) msg.action.status = 'cancelled';
+      state.pendingAction = null;
+      closeConfirmModal();
+      renderChat();
+      addMessage('jarvis', `Cancelled WhatsApp message to ${p.name}.`);
+      showToast('Cancelled', 'rose');
+      speak('Cancelled.');
+    }
+
+    async function executePendingAction() {
+      if (!state.pendingAction) return;
+      const editedText = document.getElementById('confirmMessage').value.trim();
+      const action = { ...state.pendingAction, message: editedText || state.pendingAction.message };
+      const msgObj = state.messages.find(x => x.id === action.msgId);
+      if (msgObj && msgObj.action) msgObj.action.message = action.message;
+      closeConfirmModal();
+      state.pendingAction = null;
+
+      setJarvisState('thinking', `Sending to ${action.name}…`);
+
+      // Priority 1: Vercel WhatsApp Cloud API (/api/whatsapp)
+      try {
+        const res = await fetch('/api/whatsapp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: cleanDigits(action.phone), message: action.message })
+        });
+        if (res.ok) {
+          if (msgObj && msgObj.action) msgObj.action.status = 'sent';
+          renderChat();
+          playChime();
+          addMessage('jarvis', `Done! WhatsApp message sent to ${action.name}.`);
+          showToast(`Sent to ${action.name}!`, 'emerald');
+          speak(`Message sent to ${action.name}.`);
+          setJarvisState('idle', 'Tap Orb or Type Command');
+          return;
+        }
+      } catch (err) {}
+
+      // Priority 2: Custom Android MacroDroid WhatsApp auto-send webhook (if configured)
+      const waHook = state.webhooks.find(w => !w.sample && /whatsapp|wa/i.test(w.keyword + ' ' + w.name));
+      if (waHook) {
+        try {
+          const r2 = await fetch('/api/webhook', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: waHook.url,
+              phone: cleanDigits(action.phone),
+              message: action.message,
+              name: action.name
+            })
+          });
+          if (r2.ok) {
+            if (msgObj && msgObj.action) msgObj.action.status = 'sent';
+            renderChat();
+            playChime();
+            addMessage('jarvis', `Done! Sent WhatsApp to ${action.name} via your phone webhook.`);
+            showToast(`Sent to ${action.name}!`, 'emerald');
+            speak(`Message sent to ${action.name}.`);
+            setJarvisState('idle', 'Tap Orb or Type Command');
+            return;
+          }
+        } catch (err) {}
+      }
+
+      // Honest fallback when running without live Vercel backend keys
+      if (msgObj && msgObj.action) msgObj.action.status = 'needs_setup';
+      renderChat();
+      setJarvisState('idle', 'Auto-Send Setup Required');
+      addMessage('jarvis', `Confirmation received for ${action.name}, but live auto-sending needs the Vercel backend connected with WHATSAPP_TOKEN & WHATSAPP_PHONE_NUMBER_ID (or a MacroDroid WhatsApp webhook in Phone Control). No external link was opened.`);
+      showToast('Connect Vercel API / MacroDroid webhook to auto-send', 'amber');
+      speak('Please connect your WhatsApp API or MacroDroid webhook in Vercel Setup to send automatically.');
+    }
+
+    function queueWhatsAppConfirmation(contact, message) {
+      const action = {
+        type: 'whatsapp',
+        name: contact.name,
+        phone: contact.phone,
+        message: message || 'Hi',
+        status: 'pending'
+      };
+      const promptText = `Ready to send WhatsApp to ${contact.name} (${contact.phone}): “${action.message}”. Shall I send it? Say OK or tap Confirm.`;
+      const id = 'm' + Date.now() + Math.floor(Math.random() * 999);
+      state.messages.push({
+        id,
+        role: 'jarvis',
+        text: promptText,
+        action,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      renderChat();
+      openConfirmModal({ msgId: id, ...action });
+      speak(`Ready to send WhatsApp to ${contact.name}. Message is: ${action.message}. Should I send it?`);
+    }
+
+    async function triggerWebhook(wh) {
+      if (wh.sample) {
+        showToast('Replace sample URL with your MacroDroid webhook first', 'amber');
+        return;
+      }
+      try {
+        const res = await fetch('/api/webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: wh.url })
+        });
+        if (!res.ok) throw new Error('Webhook proxy unavailable');
+        showToast(`Triggered ${wh.name}`, 'emerald');
+      } catch (e) {
+        showToast('Webhook proxy runs after Vercel deploy', 'amber');
+      }
+    }
+
+    // Local Smart Intent Engine (Tanglish + Tamil + English)
+    function parseLocalIntent(input) {
+      const raw = input.trim();
+      const lower = raw.toLowerCase();
+
+      // 1. WhatsApp intent (English + Tanglish)
+      const isWa = /\b(whatsapp|wa|whatsup|watsapp)\b/i.test(lower);
+      if (isWa) {
+        // Pattern A: "whatsapp la <name> ku <msg> nu message pannu"
+        let match = raw.match(/(?:whatsapp|wa)\s+(?:la|to|ku)?\s*([a-zA-Z]+)\s+(?:ku|saying|message|msg|text|:)?\s*(.+?)(?:\s+nu\s+(?:message|msg|anupu|pannu|send|sollu).*|\s+message\s+pannu.*|\s+send\s+pannu.*|\s+anupu.*)?$/i);
+        let name = match ? match[1].trim() : '';
+        let msg = match ? match[2].trim() : '';
+
+        // Cleanup filler words
+        msg = msg.replace(/^(ku|saying|that|message|msg|text|:)\s+/i, '').replace(/\s+(nu|send|pannu|anupu|sollu)$/i, '').trim();
+
+        const contact = findContact(name);
+        if (contact) {
+          return { queueWa: { contact, message: msg || 'Hi' } };
+        }
+        // Fallback: search any known contact name inside prompt
+        const anyContact = state.contacts.find(c =>
+          lower.includes(c.name.toLowerCase()) ||
+          (c.aliases || []).some(a => lower.includes(a.toLowerCase()))
+        );
+        if (anyContact) {
+          const cleaned = raw.replace(/whatsapp|wa|la|ku|nu|message|msg|pannu|anupu|send|to|saying/gi, '').replace(new RegExp(anyContact.name, 'gi'), '').trim() || 'Hi';
+          return { queueWa: { contact: anyContact, message: cleaned } };
+        }
+        return {
+          reply: `I couldn’t find that contact name in your saved directory. Add them in the WhatsApp & Contacts tab first (currently saved: ${state.contacts.map(c => c.name).join(', ')}).`
+        };
+      }
+
+      // 2. Call intent
+      if (/\b(call|dial|ring)\b/i.test(lower)) {
+        const contact = state.contacts.find(c =>
+          lower.includes(c.name.toLowerCase()) ||
+          (c.aliases || []).some(a => lower.includes(a.toLowerCase()))
+        );
+        if (contact) {
+          return {
+            reply: `Opening dialer for ${contact.name}.`,
+            action: { type: 'call', name: contact.name, phone: contact.phone }
+          };
+        }
+        return { reply: `Which contact should I call? Saved contacts: ${state.contacts.map(c => c.name).join(', ')}.` };
+      }
+
+      // 3. SMS intent
+      if (/\b(sms|text message)\b/i.test(lower)) {
+        const contact = state.contacts.find(c =>
+          lower.includes(c.name.toLowerCase()) ||
+          (c.aliases || []).some(a => lower.includes(a.toLowerCase()))
+        );
+        if (contact) {
+          const msg = raw.replace(/sms|text message|send|to|la|ku|nu|pannu/gi, '').replace(new RegExp(contact.name, 'gi'), '').trim() || 'Hi';
+          return {
+            reply: `SMS draft ready for ${contact.name}.`,
+            action: { type: 'sms', name: contact.name, phone: contact.phone, message: msg }
+          };
+        }
+      }
+
+      // 4. Open YouTube / Search / Maps / Spotify
+      if (/\byoutube\b/i.test(lower)) {
+        const q = raw.replace(/(open|play|search|la|in|on|youtube|pannu|panna|song|songs)/gi, '').trim();
+        const url = q ? `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` : 'https://www.youtube.com';
+        return {
+          reply: q ? `Searching YouTube for “${q}”.` : 'Opening YouTube.',
+          action: { type: 'link', label: q ? `YouTube: ${q}` : 'Open YouTube', url }
+        };
+      }
+      if (/\b(maps|map|route|direction)\b/i.test(lower)) {
+        const q = raw.replace(/(open|google|maps|map|route|to|la|direction)/gi, '').trim();
+        const url = q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : 'https://maps.google.com';
+        return {
+          reply: q ? `Opening Google Maps for ${q}.` : 'Opening Google Maps.',
+          action: { type: 'link', label: 'Open Maps', url }
+        };
+      }
+
+      // 5. Timer
+      const timerMatch = lower.match(/(?:timer|remind|alarm).*?(\d+)\s*(min|minute|minutes|sec|second|seconds|m|s)/i);
+      if (timerMatch) {
+        const val = parseInt(timerMatch[1], 10);
+        const unit = timerMatch[2].toLowerCase();
+        const sec = unit.startsWith('s') ? val : val * 60;
+        startTimer(sec);
+        return {
+          reply: `Timer set for ${val} ${unit.startsWith('s') ? 'seconds' : 'minutes'}. I’ll chime when it finishes.`
+        };
+      }
+
+      // 6. Notes
+      if (/\b(note|remember|save)\b/i.test(lower)) {
+        const content = raw.replace(/^(note|save|remember)(\s+save)?(\s+pannu)?(\s+this)?[:\-]?\s*/i, '').trim();
+        if (content) {
+          state.notes.unshift({
+            id: 'n' + Date.now(),
+            text: content,
+            createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          saveStore('jarvis_notes', state.notes);
+          renderNotes();
+          renderStats();
+          return { reply: `Saved to your notes: “${content}”.` };
+        }
+      }
+
+      // 7. Time / Date / Battery
+      if (/\b(time|mani)\b/i.test(lower)) {
+        return { reply: `It’s ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} right now.` };
+      }
+      if (/\b(date|today|enna date)\b/i.test(lower)) {
+        return { reply: `Today is ${new Date().toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.` };
+      }
+      if (/\b(battery|charge)\b/i.test(lower)) {
+        const bat = document.getElementById('statBattery').textContent;
+        return { reply: bat === 'N/A' ? 'Battery readout is restricted by this browser. It works best in Chrome on Android.' : `Your device battery is at ${bat}.` };
+      }
+
+      // 8. Custom Webhook match
+      const matchedWh = state.webhooks.find(w => w.keyword && lower.includes(w.keyword.toLowerCase()));
+      if (matchedWh) {
+        triggerWebhook(matchedWh);
+        return { reply: `Matched device webhook “${matchedWh.name}”. Note: live OS triggering requires deploying to Vercel with your MacroDroid URL.` };
+      }
+
+      // 9. Greetings & Help
+      if (/\b(hi|hello|vanakkam|hey|jarvis)\b/i.test(lower)) {
+        return { reply: 'Vanakkam! Ready for commands. Try: “WhatsApp la Amma ku hello nu message pannu”, “Call Appa”, “Set timer for 5 minutes”, or “Note save pannu: buy milk”.' };
+      }
+
+      return {
+        reply: `I heard “${raw}”. In local mode I handle WhatsApp, Call, SMS, YouTube, Maps, Timers, Notes, Time, and Battery. Enable Vercel /api/chat in the Vercel Setup tab after deploying for full Gemini AI conversations!`,
+        action: { type: 'link', label: 'Search Google', url: `https://www.google.com/search?q=${encodeURIComponent(raw)}` }
+      };
+    }
+
+    async function handleCommand(text) {
+      const clean = (text || '').trim();
+      if (!clean) return;
+      const lower = clean.toLowerCase();
+
+      // Voice/text confirmation when a WhatsApp message is waiting for OK
+      if (state.pendingAction) {
+        if (/^(ok|okay|yes|yeah|yep|confirm|send|send it|aama|sari|anupu|pannu|do it)/i.test(lower)) {
+          addMessage('user', clean);
+          executePendingAction();
+          return;
+        }
+        if (/^(no|cancel|stop|venda|vendam|nope|abort|don't send|dont send)/i.test(lower)) {
+          addMessage('user', clean);
+          cancelPendingAction();
+          return;
+        }
+      }
+
+      addMessage('user', clean);
+      setJarvisState('thinking', 'Processing command…');
+
+      if (state.settings.useVercelAI) {
+        try {
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: clean, contacts: state.contacts })
+          });
+          if (!res.ok) throw new Error('API offline in preview');
+          const data = await res.json();
+          if (data.action && data.action.type === 'whatsapp') {
+            queueWhatsAppConfirmation(
+              { name: data.action.name, phone: data.action.phone },
+              data.action.message
+            );
+            return;
+          }
+          const reply = data.reply || 'Done.';
+          addMessage('jarvis', reply, data.action || null);
+          speak(reply);
+          return;
+        } catch (err) {
+          showToast('Using local engine (deploy to Vercel for /api/chat)', 'amber');
+        }
+      }
+
+      setTimeout(() => {
+        const result = parseLocalIntent(clean);
+        if (result.queueWa) {
+          queueWhatsAppConfirmation(result.queueWa.contact, result.queueWa.message);
+          return;
+        }
+        addMessage('jarvis', result.reply, result.action || null);
+        setJarvisState('idle', 'Tap Orb or Type Command');
+        speak(result.reply);
+      }, 320);
+    }
+
+    // Speech Recognition
+    function toggleListening() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Voice recognition works best in Chrome / Edge', 'amber');
+        return;
+      }
+      if (state.jarvisState === 'listening' && state.recognition) {
+        state.recognition.stop();
+        return;
+      }
+      const recognition = new SR();
+      recognition.lang = state.settings.lang || 'en-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      state.recognition = recognition;
+
+      recognition.onstart = () => {
+        setJarvisState('listening', 'Listening…', 'Speak now in English, Tamil, or Tanglish');
+      };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById('commandInput').value = transcript;
+        handleCommand(transcript);
+      };
+      recognition.onerror = () => {
+        setJarvisState('idle', 'Tap Orb or Type Command');
+        showToast('Could not capture voice — check mic permission', 'amber');
+      };
+      recognition.onend = () => {
+        if (state.jarvisState === 'listening') {
+          setJarvisState('idle', 'Tap Orb or Type Command');
+        }
+      };
+      try {
+        recognition.start();
+      } catch (e) {
+        showToast('Microphone unavailable in this view', 'amber');
+      }
+    }
+
+    // Init Battery & Clock
+    function initTelemetry() {
+      const tick = () => {
+        document.getElementById('clockDisplay').textContent = new Date().toLocaleTimeString([], { hour12: false });
+      };
+      tick();
+      setInterval(tick, 1000);
+
+      if ('getBattery' in navigator) {
+        navigator.getBattery().then(b => {
+          const update = () => {
+            document.getElementById('statBattery').textContent = Math.round(b.level * 100) + '%';
+          };
+          update();
+          b.addEventListener('levelchange', update);
+        }).catch(() => {});
+      }
+    }
+
+    // Wire events
+    document.querySelectorAll('.nav-tab, .nav-tab-m').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('commandForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('commandInput');
+      const val = input.value;
+      input.value = '';
+      handleCommand(val);
+    });
+
+    document.getElementById('micBtn').addEventListener('click', toggleListening);
+    document.getElementById('orbButton').addEventListener('click', toggleListening);
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      state.muted = !state.muted;
+      if (state.muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('muteBtn').innerHTML = `<i data-lucide="${state.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
+      if (window.lucide) lucide.createIcons();
+      showToast(state.muted ? 'Voice replies muted' : 'Voice replies active', state.muted ? 'amber' : 'emerald');
+    });
+
+    document.getElementById('voiceLang').value = state.settings.lang || 'en-IN';
+    document.getElementById('voiceLang').addEventListener('change', (e) => {
+      state.settings.lang = e.target.value;
+      saveStore('jarvis_settings', state.settings);
+      showToast('Language set to ' + e.target.value, 'cyan');
+    });
+
+    document.querySelectorAll('.quick-cmd').forEach(btn => {
+      btn.addEventListener('click', () => handleCommand(btn.dataset.cmd));
+    });
+
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      state.messages = [state.messages[0]];
+      renderChat();
+      showToast('Console cleared', 'cyan');
+    });
+
+    // Contacts events
+    document.getElementById('contactForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('cName').value.trim();
+      const phone = document.getElementById('cPhone').value.trim();
+      const aliases = document.getElementById('cAlias').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      if (!name || !phone) return;
+      state.contacts.unshift({ id: 'c' + Date.now(), name, phone, aliases, sample: false });
+      saveStore('jarvis_contacts', state.contacts);
+      e.target.reset();
+      renderContacts();
+      renderStats();
+      showToast(`Saved ${name}`, 'emerald');
+    });
+
+    document.getElementById('contactSearch').addEventListener('input', renderContacts);
+
+    document.getElementById('directWaForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('waContactSelect').value;
+      const msg = document.getElementById('waMsgInput').value.trim() || 'Hi';
+      const contact = state.contacts.find(c => c.id === id);
+      if (!contact) return;
+      document.getElementById('waMsgInput').value = '';
+      switchTab('assistant');
+      queueWhatsAppConfirmation(contact, msg);
+    });
+
+    // Confirmation Modal Buttons
+    document.getElementById('confirmOkBtn').addEventListener('click', executePendingAction);
+    document.getElementById('confirmCancelBtn').addEventListener('click', cancelPendingAction);
+    document.getElementById('confirmCloseBtn').addEventListener('click', cancelPendingAction);
+
+    // Webhooks events
+    document.getElementById('webhookForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('whName').value.trim();
+      const url = document.getElementById('whUrl').value.trim();
+      const keyword = document.getElementById('whKey').value.trim();
+      state.webhooks.unshift({ id: 'w' + Date.now(), name, url, keyword, sample: false });
+      saveStore('jarvis_webhooks', state.webhooks);
+      e.target.reset();
+      renderPhoneControls();
+      showToast('Webhook added', 'emerald');
+    });
+
+    // Timer events
+    document.getElementById('timerStartBtn').addEventListener('click', () => startTimer());
+    document.getElementById('timerPauseBtn').addEventListener('click', () => {
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      updateTimerUI();
+    });
+    document.getElementById('timerResetBtn').addEventListener('click', () => {
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      state.timerLeft = state.timerTotal;
+      updateTimerUI();
+    });
+    document.querySelectorAll('.preset-timer').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = parseInt(btn.dataset.sec, 10);
+        clearInterval(state.timerInterval);
+        state.timerRunning = false;
+        state.timerTotal = s;
+        state.timerLeft = s;
+        updateTimerUI();
+      });
+    });
+
+    // Notes events
+    document.getElementById('noteForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = document.getElementById('noteInput').value.trim();
+      if (!text) return;
+      state.notes.unshift({
+        id: 'n' + Date.now(),
+        text,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      saveStore('jarvis_notes', state.notes);
+      e.target.reset();
+      renderNotes();
+      renderStats();
+      showToast('Note saved', 'emerald');
+    });
+
+    // Vercel settings events
+    document.getElementById('toggleVercelAI').addEventListener('change', (e) => {
+      state.settings.useVercelAI = e.target.checked;
+      saveStore('jarvis_settings', state.settings);
+      renderStats();
+      showToast(e.target.checked ? 'Switched to Vercel /api/chat' : 'Switched to Local Engine', 'cyan');
+    });
+    document.getElementById('toggleWaCloud').addEventListener('change', (e) => {
+      state.settings.useWaCloud = e.target.checked;
+      saveStore('jarvis_settings', state.settings);
+      showToast(e.target.checked ? 'WhatsApp Cloud API enabled' : 'Using direct wa.me links', 'emerald');
+    });
+    document.getElementById('copyEnvBtn').addEventListener('click', () => {
+      copyText(document.getElementById('envBlock').textContent);
+    });
+
+    // Boot
+    switchTab('assistant');
+    renderChat();
+    renderContacts();
+    renderPhoneControls();
+    renderNotes();
+    renderVercel();
+    renderStats();
+    updateTimerUI();
+    initTelemetry();
+  </script>
+</body>
+</html>
